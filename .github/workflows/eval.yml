@@ -1,0 +1,46 @@
+# Runs the commands in eval/run.sh on GitHub's computers and saves the results to the same branch.
+# Starts when a push to an eval/* branch changes eval/run.sh, or from the "Run workflow" button.
+# It never starts by itself on main, because a run can spend money on the API key.
+name: Eval
+on:
+  workflow_dispatch:
+  push:
+    branches: ["eval/**"]
+    paths: ["eval/run.sh"]
+permissions:
+  contents: write
+concurrency:
+  group: eval-${{ github.ref }}
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install "anthropic>=2.23"
+      - name: Reuse the database if it was built before
+        id: db
+        uses: actions/cache@v5
+        with:
+          path: data/collection.db
+          key: collection-db-${{ hashFiles('build_db.py') }}
+      - name: Build the database
+        if: steps.db.outputs.cache-hit != 'true'
+        run: python build_db.py --download data/collection.db
+      - name: Run eval/run.sh
+        shell: bash  # turns on pipefail, so a failed run fails the job
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash -euo pipefail eval/run.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the results
+        if: always()
+        run: |
+          git add results
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Save eval results"
+          git push

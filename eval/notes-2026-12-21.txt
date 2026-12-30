@@ -1,0 +1,15 @@
+- Several makers on one object are joined with "|" in artist, artist_nationality and
+  artist_gender (for example "Female|"). Match those three with LIKE; use = for
+  other fields when you know the exact value.
+- artist_gender only ever records Female.
+- department is one of exactly: 'Ancient West Asian Art', 'Arms and Armor', 'Arts of Africa,
+  Oceania, and the Americas', 'Asian Art', 'Costume Institute', 'Drawings and Prints',
+  'Egyptian Art', 'European Paintings', 'European Sculpture and Decorative Arts',
+  'Greek and Roman Art', 'Islamic Art', 'Medieval Art', 'Modern and Contemporary Art',
+  'Musical Instruments', 'Photographs', 'Robert Lehman Collection', 'The American Wing',
+  'The Cloisters', 'The Libraries'.
+- culture mixes country and adjective, such as 'Japan' and 'Japanese'. Count both.
+- credit_line says how an object was acquired. A purchase reads 'Purchase, ...' or names
+  the fund that paid, such as 'Rogers Fund, 1910'.
+- date_text is NULL when no date is written down. year_start and year_end are never NULL;
+  0 to 0 usually means unknown.
